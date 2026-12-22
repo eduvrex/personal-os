@@ -34,12 +34,18 @@ export interface DaySummary {
   headHome: string | null;
 }
 
-/** "(65 min)" / "(2h)" / "(1.5 h)" / "(cap 60 min)" in a label → minutes. */
+/**
+ * A duration written in parentheses in a label → minutes: "(65 min)", "(2h)",
+ * "(1.5 h)", "(cap 60 min)", and hours with minutes such as "(1h 30m)" (summed).
+ */
 export function durationFromLabel(label: string): number | null {
-  const min = /\((?:[^()]*?\s)?(\d+)\s*min\b[^()]*\)/i.exec(label);
-  if (min) return Number(min[1]);
-  const hr = /\((?:[^()]*?\s)?(\d+(?:\.\d+)?)\s*h\b[^()]*\)/i.exec(label);
-  if (hr) return Math.round(Number(hr[1]) * 60);
+  for (const group of label.matchAll(/\(([^()]*)\)/g)) {
+    const hours = /(?<![\d.])(\d+(?:\.\d+)?)\s*h(?:ours?|rs?)?\b/i.exec(group[1]);
+    const mins = /(?<![\d.])(\d+)\s*m(?:ins?|inutes?)?\b/i.exec(group[1]);
+    if (hours || mins) {
+      return Math.round(Number(hours?.[1] ?? 0) * 60) + Number(mins?.[1] ?? 0);
+    }
+  }
   return null;
 }
 

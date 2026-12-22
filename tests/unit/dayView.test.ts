@@ -15,6 +15,21 @@ describe("durationFromLabel", () => {
     expect(durationFromLabel("Shutdown (5 min)")).toBe(5);
     expect(durationFromLabel("Lunch + short walk")).toBeNull();
   });
+
+  it("adds hours and minutes written together instead of keeping one half", () => {
+    // The old patterns matched "30 min" (or "1h") first and returned that alone.
+    expect(durationFromLabel("Deep work (1h 30m)")).toBe(90);
+    expect(durationFromLabel("Deep work (1h 30 min)")).toBe(90);
+    expect(durationFromLabel("Reading (2 hours 15 min)")).toBe(135);
+    expect(durationFromLabel("Reading (1.5 h)")).toBe(90);
+    expect(durationFromLabel("Stretch (90m)")).toBe(90);
+  });
+
+  it("ignores durations outside parentheses and non-time words", () => {
+    expect(durationFromLabel("Run 45 min before class")).toBeNull();
+    expect(durationFromLabel("Trip planning (2 months out)")).toBeNull();
+    expect(durationFromLabel("Walk (1 mile)")).toBeNull();
+  });
 });
 
 describe("buildDay", () => {

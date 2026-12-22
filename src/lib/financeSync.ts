@@ -49,33 +49,37 @@ function errText(e: unknown): string {
 
 const CURSOR_KIND = "plaid_cursor";
 
+// Cursor reads and writes must surface errors: a swallowed read looks like "no
+// cursor yet", which triggers a full re-import that purges local rows, and a
+// swallowed write leaves the item re-syncing from a stale position forever.
 async function getCursor(itemId: string): Promise<string | null> {
-  const { data } = await db()
+  const { data, error } = await db()
     .from("entities")
     .select("metadata")
     .eq("user_id", USER_ID)
     .eq("kind", CURSOR_KIND)
     .eq("name", itemId)
     .maybeSingle();
+  if (error) throw new Error(error.message);
   const cursor = (data?.metadata as { cursor?: unknown } | null)?.cursor;
   return typeof cursor === "string" && cursor ? cursor : null;
 }
 
 async function setCursor(itemId: string, cursor: string): Promise<void> {
-  const { data } = await db()
+  const { data, error: readError } = await db()
     .from("entities")
     .select("id")
     .eq("user_id", USER_ID)
     .eq("kind", CURSOR_KIND)
     .eq("name", itemId)
     .maybeSingle();
-  if (data?.id) {
-    await db().from("entities").update({ metadata: { cursor } }).eq("id", data.id);
-  } else {
-    await db()
-      .from("entities")
-      .insert({ user_id: USER_ID, kind: CURSOR_KIND, name: itemId, metadata: { cursor } });
-  }
+  if (readError) throw new Error(readError.message);
+  const { error } = data?.id
+    ? await db().from("entities").update({ metadata: { cursor } }).eq("id", data.id)
+    : await db()
+        .from("entities")
+        .insert({ user_id: USER_ID, kind: CURSOR_KIND, name: itemId, metadata: { cursor } });
+  if (error) throw new Error(error.message);
 }
 
 // ---------------------------------------------------------------------------
@@ -158,7 +162,11 @@ async function syncTransactions(
 
   // Apply: batch upserts, then deletions, then persist the cursor (only after
   // everything applied, so a crash re-syncs rather than losing updates).
-  const rows = [...added, ...modified].map((t) => txnRow(t, now));
+  // One row per transaction id (a later `modified` wins over its `added`): two
+  // rows sharing a conflict key make Postgres reject the whole upsert.
+  const latest = new Map<string, Transaction>();
+  for (const t of [...added, ...modified]) latest.set(t.transaction_id, t);
+  const rows = [...latest.values()].map((t) => txnRow(t, now));
   for (const batch of chunk(rows, 100)) {
     const { error } = await db()
       .from("transactions")
@@ -166,7 +174,12 @@ async function syncTransactions(
     if (error) throw new Error(error.message);
   }
   for (const batch of chunk(removedIds, 100)) {
-    await db().from("transactions").delete().in("plaid_transaction_id", batch);
+    const { error } = await db()
+      .from("transactions")
+      .delete()
+      .eq("user_id", USER_ID)
+      .in("plaid_transaction_id", batch);
+    if (error) throw new Error(error.message);
   }
 
   // Initial cursor sync: the fetched set IS the full current state for this
@@ -184,7 +197,8 @@ async function syncTransactions(
       .filter((r) => r.plaid_transaction_id && !fetched.has(r.plaid_transaction_id))
       .map((r) => r.id);
     for (const batch of chunk(stale, 100)) {
-      await db().from("transactions").delete().in("id", batch);
+      const { error } = await db().from("transactions").delete().eq("user_id", USER_ID).in("id", batch);
+      if (error) throw new Error(error.message);
     }
     purged = stale.length;
   }

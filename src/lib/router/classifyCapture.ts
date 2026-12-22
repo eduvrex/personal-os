@@ -1,7 +1,7 @@
 import "server-only";
 
 import { anthropicClient, lightModel, openaiClient, textFrom } from "@/lib/ai";
-import { localDateKey, USER_TIMEZONE } from "@/lib/localDate";
+import { localDateKey, shiftDateKey, USER_TIMEZONE } from "@/lib/localDate";
 import type { CaptureRoute } from "@/lib/types";
 import { isRealDateKey } from "@/lib/validate";
 
@@ -216,13 +216,6 @@ const MONTHS = [
 /** Full month names or their usual abbreviations — and nothing that merely starts with one ("novel", "decide"). */
 const MONTH_PATTERN =
   "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
-
-/** Shift a YYYY-MM-DD key by whole days (string-space arithmetic, no TZ). */
-function shiftDateKey(dateKey: string, days: number): string {
-  const d = new Date(`${dateKey}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 /**
  * Deterministic "when" parser for the regex fallback: finds a date and/or a

@@ -1,3 +1,4 @@
+import { shiftDateKey } from "@/lib/localDate";
 import type { TaskDTO, Urgency } from "@/lib/types";
 
 /**
@@ -25,12 +26,8 @@ export function localDayKey(now: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
-/** Shift a `YYYY-MM-DD` key by whole days — pure calendar math. */
-export function addDays(key: string, days: number): string {
-  const d = new Date(`${key.slice(0, 10)}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
+/** Shift a `YYYY-MM-DD` key by whole days — pure calendar math (see localDate). */
+export const addDays = shiftDateKey;
 
 export function effectiveLane(
   task: Pick<TaskDTO, "due_date" | "urgency">,

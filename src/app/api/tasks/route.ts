@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { ensureCourse } from "@/lib/courses";
 import { createTask, queryTasks, toTaskDTO } from "@/lib/tasks";
-import { isUuid } from "@/lib/validate";
+import { isUuid, optDateKey, optNum, optTime, strArray, ValidationError } from "@/lib/validate";
 
 const URGENCIES = ["inbox", "today", "week", "later"];
 
@@ -39,23 +39,21 @@ export async function POST(request: NextRequest) {
   const domain = DOMAINS.includes(String(body?.domain)) ? String(body.domain) : "personal";
   const urgency = URGENCIES.includes(body?.urgency) ? body.urgency : "today";
 
-  // Optional due date — also surfaces the task on the calendar.
-  let dueDate: string | null = null;
-  if (body?.due_date != null && body.due_date !== "") {
-    const key = typeof body.due_date === "string" ? body.due_date.slice(0, 10) : "";
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || Number.isNaN(Date.parse(`${key}T00:00:00Z`))) {
-      return NextResponse.json({ error: "due_date must be a YYYY-MM-DD date." }, { status: 400 });
-    }
-    dueDate = key;
-  }
-  let dueTime: string | null = null;
-  if (body?.due_time != null && body.due_time !== "") {
-    dueTime = typeof body.due_time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(body.due_time)
-      ? body.due_time
-      : null;
-    if (!dueTime) {
-      return NextResponse.json({ error: "due_time must be an HH:MM time." }, { status: 400 });
-    }
+  // Optional due date (also surfaces the task on the calendar), time, tags, estimate.
+  let dueDate: string | null;
+  let dueTime: string | null;
+  let tags: string[];
+  let timeEstimate: number | null;
+  try {
+    dueDate = optDateKey(body?.due_date, "due_date");
+    dueTime = optTime(body?.due_time, "due_time");
+    tags = strArray(body?.tags, "tags", 20, 40);
+    timeEstimate = optNum(body?.time_estimate_min, "time_estimate_min", 0, 10_000);
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof ValidationError ? e.message : "Invalid body." },
+      { status: 400 },
+    );
   }
 
   try {
@@ -71,11 +69,8 @@ export async function POST(request: NextRequest) {
       domain,
       urgency,
       key: Boolean(body?.key),
-      tags: Array.isArray(body?.tags) ? body.tags : [],
-      time_estimate_min:
-        typeof body?.time_estimate_min === "number"
-          ? body.time_estimate_min
-          : null,
+      tags,
+      time_estimate_min: timeEstimate,
       entity_id: entityId,
       due_date: dueDate,
       due_time: dueTime,

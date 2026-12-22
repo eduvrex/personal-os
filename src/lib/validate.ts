@@ -11,6 +11,19 @@ export class ValidationError extends Error {}
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const NUMERIC_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+
+/**
+ * True for a `YYYY-MM-DD` key that names a real calendar day. `Date.parse`
+ * alone is not enough: it rolls "2026-02-31" over to March 3rd instead of
+ * rejecting it, so the key is round-tripped through the date it produces.
+ */
+export function isRealDateKey(key: string): boolean {
+  if (!DATE_KEY_RE.test(key)) return false;
+  const d = new Date(`${key}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === key;
+}
 
 /** The request body must be a plain object. */
 export function asObject(body: unknown): Record<string, unknown> {
@@ -59,7 +72,13 @@ export function optNum(
   max: number,
 ): number | null {
   if (v == null || v === "") return null;
-  const n = typeof v === "string" ? parseFloat(v) : (v as number);
+  let n: unknown = v;
+  if (typeof v === "string") {
+    // Number(), not parseFloat(): "12abc" must not quietly become 12.
+    const trimmed = v.trim();
+    if (!trimmed) return null;
+    n = NUMERIC_RE.test(trimmed) ? Number(trimmed) : NaN;
+  }
   if (typeof n !== "number" || !Number.isFinite(n)) {
     throw new ValidationError(`${field} must be a number.`);
   }
@@ -84,16 +103,30 @@ export function optDateKey(v: unknown, field: string): string | null {
   if (v == null || v === "") return null;
   if (typeof v !== "string") throw new ValidationError(`${field} must be a date string.`);
   const key = v.slice(0, 10);
-  if (!DATE_KEY_RE.test(key) || Number.isNaN(Date.parse(`${key}T00:00:00Z`))) {
+  if (!isRealDateKey(key)) {
     throw new ValidationError(`${field} must be YYYY-MM-DD.`);
   }
   return key;
 }
 
+/** Optional 24-hour HH:MM time (empty → null). Invalid input is rejected, not dropped. */
+export function optTime(v: unknown, field: string): string | null {
+  if (v == null || v === "") return null;
+  const t = typeof v === "string" ? v.trim() : "";
+  if (!TIME_RE.test(t)) throw new ValidationError(`${field} must be an HH:MM time.`);
+  return t;
+}
+
 /** Optional ISO datetime (or date key); returns the original string. */
 export function optIsoDate(v: unknown, field: string): string | null {
   if (v == null || v === "") return null;
-  if (typeof v !== "string" || v.length > 40 || Number.isNaN(Date.parse(v))) {
+  // Must lead with a real YYYY-MM-DD: Date.parse also accepts "1" or "March 5".
+  if (
+    typeof v !== "string" ||
+    v.length > 40 ||
+    !isRealDateKey(v.slice(0, 10)) ||
+    Number.isNaN(Date.parse(v))
+  ) {
     throw new ValidationError(`${field} must be a valid date/datetime.`);
   }
   return v;
@@ -143,7 +176,7 @@ export function milestoneArray(
         label: String((x.label ?? x.text) ?? "").trim().slice(0, 500),
         done: Boolean(x.done),
       };
-      if (typeof x.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(x.date)) {
+      if (typeof x.date === "string" && isRealDateKey(x.date.slice(0, 10))) {
         m.date = x.date.slice(0, 10);
       }
       return m;
@@ -160,7 +193,7 @@ export function keyDateArray(v: unknown, field: string): { label: string; date: 
     .filter((x): x is Record<string, unknown> => !!x && typeof x === "object")
     .map((x) => ({
       label: String(x.label ?? "").trim().slice(0, 300),
-      date: typeof x.date === "string" && DATE_KEY_RE.test(x.date.slice(0, 10)) ? x.date.slice(0, 10) : "",
+      date: typeof x.date === "string" && isRealDateKey(x.date.slice(0, 10)) ? x.date.slice(0, 10) : "",
     }))
     .filter((x) => x.label.length > 0 || x.date.length > 0);
 }

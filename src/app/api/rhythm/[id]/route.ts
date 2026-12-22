@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { deleteBlock, parseBlockBody, updateBlock, type BlockInput } from "@/lib/rhythm";
-import { asObject, isUuid, ValidationError } from "@/lib/validate";
+import { asObject, isUuid, optTime, ValidationError } from "@/lib/validate";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -17,10 +17,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       patch = {};
       if ("active" in body) patch.active = Boolean(body.active);
       if ("sort" in body && Number.isFinite(Number(body.sort))) patch.sort = Number(body.sort);
-      if ("at_time" in body) {
-        const t = String(body.at_time ?? "").trim();
-        patch.at_time = /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : null;
-      }
+      if ("at_time" in body) patch.at_time = optTime(body.at_time, "at_time");
     } else {
       patch = parseBlockBody(body);
       if ("active" in body) patch.active = Boolean(body.active);

@@ -2,7 +2,7 @@ import "server-only";
 
 import { db, USER_ID, type RhythmBlockRow } from "@/lib/db";
 import { USER_TIMEZONE } from "@/lib/localDate";
-import { oneOf, optStr, reqStr, strArray } from "@/lib/validate";
+import { oneOf, optStr, optTime, reqStr, strArray } from "@/lib/validate";
 import type { RhythmBlockDTO } from "@/lib/types";
 
 /**
@@ -14,7 +14,6 @@ import type { RhythmBlockDTO } from "@/lib/types";
  */
 
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** The operator's local weekday as a lowercase 3-letter key ("mon"). */
 export function localWeekday(date: Date = new Date()): string {
@@ -34,12 +33,6 @@ function normDays(raw: unknown): string[] {
     .map((d) => String(d).slice(0, 3).toLowerCase())
     .filter((d) => (WEEKDAYS as readonly string[]).includes(d));
   return [...new Set(days)];
-}
-
-function normTime(raw: unknown): string | null {
-  if (raw == null || raw === "") return null;
-  const t = String(raw).trim();
-  return TIME_RE.test(t) ? t : null;
 }
 
 function toDTO(r: RhythmBlockRow): RhythmBlockDTO {
@@ -118,7 +111,7 @@ export interface BlockInput {
 export function parseBlockBody(body: Record<string, unknown>): BlockInput {
   return {
     label: reqStr(body.label, "label", 200),
-    at_time: normTime(body.at_time),
+    at_time: optTime(body.at_time, "at_time"),
     detail: optStr(body.detail, "detail", 2000),
     kind: oneOf(body.kind ?? null, "kind", KINDS, true),
     days: strArray(body.days, "days", 7, 3)

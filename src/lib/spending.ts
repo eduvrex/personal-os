@@ -53,7 +53,10 @@ export function cleanName(merchant: string | null, name: string | null): string 
 function titleCase(s: string): string {
   const lower = s.toLowerCase();
   // Keep short all-caps tokens (e.g. "AMC") readable but avoid shouting names.
-  return lower.replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\bPaypal\b/g, "PayPal");
+  // Capitalise word starts, but not the letter after an apostrophe ("Joe's", not "Joe'S").
+  return lower
+    .replace(/(^|[^\w'’])(\w)/g, (_m, pre: string, c: string) => pre + c.toUpperCase())
+    .replace(/\bPaypal\b/g, "PayPal");
 }
 
 interface TxnRow {

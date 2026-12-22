@@ -71,6 +71,14 @@ describe("cleanName — bank descriptors become readable", () => {
     expect(cleanName("STARBUCKS", null)).toBe("Starbucks");
     expect(cleanName(null, "")).toBe("—");
   });
+  it("does not capitalise the letter after an apostrophe", () => {
+    expect(cleanName("TRADER JOE'S", null)).toBe("Trader Joe's");
+    expect(cleanName(null, "DOMINO'S PIZZA")).toBe("Domino's Pizza");
+    expect(cleanName("macy’s", null)).toBe("Macy’s");
+  });
+  it("still capitalises after hyphens and spaces", () => {
+    expect(cleanName("7-ELEVEN STORE", null)).toBe("7-Eleven Store");
+  });
 });
 
 describe("humanCategory", () => {

@@ -68,6 +68,38 @@ describe("expandIcs", () => {
   it("returns [] on malformed input instead of throwing", () => {
     expect(expandIcs("not an ics feed", start, end)).toEqual([]);
   });
+
+  it("still shows a long-running daily event whose series started years earlier", () => {
+    // The occurrence guard used to count every pre-window occurrence too, so a
+    // daily event started in 2015 hit the cap in 2020 and vanished from 2026.
+    const daily = `BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:old-daily
+DTSTART:20150105T090000Z
+RRULE:FREQ=DAILY
+SUMMARY:Daily standup
+END:VEVENT
+END:VCALENDAR`;
+    const week = expandIcs(daily, Date.parse("2026-07-01T00:00:00Z"), Date.parse("2026-07-07T23:59:59Z"));
+    expect(week).toHaveLength(7);
+    expect(week[0].start).toBe("2026-07-01T09:00:00.000Z");
+  });
+
+  it("caps an unbounded series inside the window instead of looping forever", () => {
+    const hourly = `BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:busy
+DTSTART:20260101T000000Z
+RRULE:FREQ=HOURLY
+SUMMARY:Pulse
+END:VEVENT
+END:VCALENDAR`;
+    const events = expandIcs(hourly, Date.parse("2026-01-01T00:00:00Z"), Date.parse("2030-01-01T00:00:00Z"));
+    expect(events.length).toBeLessThanOrEqual(2000);
+    expect(events.length).toBeGreaterThan(0);
+  });
 });
 
 describe("shiftDateKey — all-day inclusive/exclusive end conversion", () => {

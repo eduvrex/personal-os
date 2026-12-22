@@ -5,7 +5,7 @@ import ICAL from "ical.js";
 import { listFeeds, visibleFeedTexts } from "@/lib/calendarFeeds";
 import { db, USER_ID } from "@/lib/db";
 import { getProfile } from "@/lib/profile";
-import { localDateKey, localToUtcIso } from "@/lib/localDate";
+import { localDateKey, localToUtcIso, shiftDateKey } from "@/lib/localDate";
 import type { CalendarCategoryDTO, CalendarEventDTO } from "@/lib/types";
 
 const GCAL_CATEGORY = "Google Calendar";
@@ -284,6 +284,15 @@ function fmt(t: ICAL.Time): { start: string; allDay: boolean } {
   return { start: t.toJSDate().toISOString(), allDay: false };
 }
 
+/** Most occurrences emitted per recurring event inside the window. */
+const MAX_OCCURRENCES_IN_WINDOW = 2000;
+/**
+ * Most occurrences walked per recurring event, counting those before the
+ * window. Separate from the cap above: a daily series that started years ago
+ * must still reach today (20k days ≈ 55 years), yet a runaway rule cannot spin.
+ */
+const MAX_OCCURRENCES_SCANNED = 20_000;
+
 export interface IcsExpandOptions {
   category?: string;
   color?: string;
@@ -335,11 +344,15 @@ export function expandIcs(
     if (event.isRecurring()) {
       const iter = event.iterator();
       let next: ICAL.Time | null;
-      let guard = 0;
-      while ((next = iter.next()) && guard++ < 2000) {
+      let scanned = 0;
+      let emitted = 0;
+      while ((next = iter.next()) && scanned++ < MAX_OCCURRENCES_SCANNED) {
         const ms = next.toJSDate().getTime();
         if (ms > endMs) break;
-        if (ms >= startMs) add(event.getOccurrenceDetails(next).startDate);
+        if (ms >= startMs) {
+          add(event.getOccurrenceDetails(next).startDate);
+          if (++emitted >= MAX_OCCURRENCES_IN_WINDOW) break;
+        }
       }
     } else {
       const ms = event.startDate.toJSDate().getTime();
@@ -418,8 +431,10 @@ export async function todayCalendarEvents(): Promise<CalendarEventDTO[]> {
   const today = localDateKey();
   // Fetch a day either side: timed events carry UTC instants, so today's
   // early-morning (or late-night) local events can sit on a neighbouring UTC date.
-  const dayBefore = localDateKey(new Date(Date.parse(`${today}T12:00:00Z`) - 86_400_000));
-  const dayAfter = localDateKey(new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000));
+  // Plain calendar arithmetic on the key: converting a shifted instant back through
+  // the timezone lands on the wrong day in zones at UTC+13/+14 (NZ summer, Tonga).
+  const dayBefore = shiftDateKey(today, -1);
+  const dayAfter = shiftDateKey(today, 1);
   const { events } = await buildCalendar(dayBefore, dayAfter);
   // Resolve each event's day in the operator's timezone.
   const dayOf = (e: CalendarEventDTO) =>

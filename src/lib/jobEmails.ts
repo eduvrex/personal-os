@@ -81,6 +81,9 @@ function orgPhrase(org: string): string {
   return phrase;
 }
 
+/** Generic second-level labels under a country TLD (co.uk, com.mx, ac.jp …). */
+const GENERIC_SLDS = new Set(["co", "com", "org", "net", "gov", "gob", "edu", "ac"]);
+
 /** "FARO Talento <no-reply@faro.example>" → { display: "faro talento", core: "faro" } */
 export function parseSender(from: string | null): { display: string; core: string } {
   if (!from) return { display: "", core: "" };
@@ -89,9 +92,13 @@ export function parseSender(from: string | null): { display: string; core: strin
   const host = (addr.split("@")[1] ?? "").toLowerCase().trim();
   if (!host) return { display, core: "" };
   const parts = host.split(".").filter(Boolean);
-  // Drop the TLD (and a country second-level like .co.uk / .com.mx).
+  // Drop the TLD (and a country second-level like .co.uk / .com.mx). Only those
+  // generic labels are skipped: a short registrable name ("ibm" in my.ibm.com)
+  // must stay, or a subdomain would stand in for the company.
   let core = parts.length >= 2 ? parts[parts.length - 2] : parts[0] ?? "";
-  if (core.length <= 3 && parts.length >= 3) core = parts[parts.length - 3];
+  if (parts.length >= 3 && parts[parts.length - 1].length === 2 && GENERIC_SLDS.has(core)) {
+    core = parts[parts.length - 3];
+  }
   return { display, core: norm(core).replace(/ /g, "") };
 }
 
@@ -132,7 +139,10 @@ export function matchApplication(
     let score = 0;
 
     if (core) {
-      if (core === compact || compact.includes(core) || core.includes(compact)) score = 100;
+      // A containment test needs a core long enough to mean something: "ey" is
+      // inside "disney", but ey.com has nothing to do with Disney.
+      const contained = core.length >= 4 && compact.includes(core);
+      if (core === compact || contained || core.includes(compact)) score = 100;
       else {
         for (const t of tokens) {
           if (core === t) { score = Math.max(score, 90); break; }
@@ -233,7 +243,9 @@ export async function ingestJobEmails(
   const seen = new Set(
     (existing.data ?? []).map((r) => (r as Record<string, unknown>)["msg_id"] as string),
   );
-  const fresh = items.filter((i) => !seen.has(i.id));
+  // Also drop ids repeated inside this batch, so a forwarder that overlaps its
+  // own pages cannot insert the same Gmail message twice.
+  const fresh = items.filter((i, idx) => !seen.has(i.id) && items.findIndex((o) => o.id === i.id) === idx);
   if (fresh.length === 0) return { received: items.length, inserted: 0, matched: [] };
 
   const appRows = await db()
@@ -544,12 +556,15 @@ export async function triageJobEmails(): Promise<TriageResult> {
       continue;
     }
 
-    // 3. outcome
+    // 3. outcome — read once per email. The item stays in the lane (status
+    // "new") until a human handles it, so without the `meta.outcome` check the
+    // same interview invitation would re-alert and overwrite next_action daily.
     if (appId) {
       const outcome = classifyOutcome(item.name, meta.snippet ?? null);
-      if (outcome) patch.outcome = outcome;
+      const unseen = outcome !== null && meta.outcome !== outcome;
+      if (unseen) patch.outcome = outcome;
       const app = byId.get(appId);
-      if (app && outcome && outcome !== "ack" && app.status !== "decision") {
+      if (unseen && app && outcome !== "ack" && app.status !== "decision") {
         const when = (meta.date ?? "").slice(0, 10);
         const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
         if (outcome === "rejected") {
@@ -573,6 +588,10 @@ export async function triageJobEmails(): Promise<TriageResult> {
         if (!upd.error) {
           out.applicationsUpdated++;
           app.status = (update.status as string) ?? app.status;
+        } else {
+          // Not applied: leave the email unmarked so tomorrow's sweep retries it.
+          delete patch.outcome;
+          out.alerts.pop();
         }
       }
     }

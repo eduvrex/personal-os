@@ -3,6 +3,7 @@ import "server-only";
 import { anthropicClient, lightModel, openaiClient, textFrom } from "@/lib/ai";
 import { localDateKey, USER_TIMEZONE } from "@/lib/localDate";
 import type { CaptureRoute } from "@/lib/types";
+import { isRealDateKey } from "@/lib/validate";
 
 /**
  * Decide where a free-text capture should go — and pull out the structure the
@@ -74,15 +75,7 @@ Rules:
 - time: 24-hour start time when stated ("3pm" → "15:00"), else null.`;
 }
 
-const DATE_RE_STRICT = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE_STRICT = /^\d{2}:\d{2}$/;
-
-/** Reject calendar-shaped strings such as 2026-99-40 rather than persisting them. */
-function isDateKey(value: string): boolean {
-  if (!DATE_RE_STRICT.test(value)) return false;
-  const date = new Date(`${value}T12:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
 
 /** Validate a 24-hour clock value, not merely its string shape. */
 function isTimeValue(value: string): boolean {
@@ -102,7 +95,7 @@ function coerceExtraction(
   if (!route) return null;
   const title =
     typeof obj.title === "string" && obj.title.trim() ? obj.title.trim() : null;
-  const date = typeof obj.date === "string" && isDateKey(obj.date) ? obj.date : null;
+  const date = typeof obj.date === "string" && isRealDateKey(obj.date) ? obj.date : null;
   const time = typeof obj.time === "string" && isTimeValue(obj.time) ? obj.time : null;
   const confidence = typeof obj.confidence === "number"
     ? Math.max(0, Math.min(1, obj.confidence))
@@ -220,6 +213,9 @@ const MONTHS = [
   "january", "february", "march", "april", "may", "june",
   "july", "august", "september", "october", "november", "december",
 ];
+/** Full month names or their usual abbreviations — and nothing that merely starts with one ("novel", "decide"). */
+const MONTH_PATTERN =
+  "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
 
 /** Shift a YYYY-MM-DD key by whole days (string-space arithmetic, no TZ). */
 function shiftDateKey(dateKey: string, days: number): string {
@@ -244,7 +240,7 @@ export function parseWhen(
   let date: string | null = null;
 
   const iso = low.match(/\b(\d{4}-\d{2}-\d{2})\b/);
-  if (iso) date = iso[1];
+  if (iso && isRealDateKey(iso[1])) date = iso[1];
 
   if (!date && /\b(today|tonight)\b/.test(low)) date = todayKey;
   if (!date && /\bday after tomorrow\b/.test(low)) date = shiftDateKey(todayKey, 2);
@@ -273,22 +269,27 @@ export function parseWhen(
   }
 
   if (!date) {
-    // "july 15" / "15 july" / "jul 15th" — this year, rolling to next year if past.
-    const monthNames = MONTHS.map((m) => m.slice(0, 3)).join("|");
-    const m1 = low.match(new RegExp(`\\b(${monthNames})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`));
-    const m2 = low.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${monthNames})[a-z]*\\b`));
+    // "july 15" / "15 july" / "jul 15th" — the next such day on or after today
+    // (rolling into later years; Feb 29 waits for a leap year, Feb 30 never occurs).
+    const m1 = low.match(new RegExp(`\\b(${MONTH_PATTERN})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`));
+    const m2 = low.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTH_PATTERN})\\b`));
     const month = m1 ? m1[1] : m2 ? m2[2] : null;
     const day = m1 ? Number(m1[2]) : m2 ? Number(m2[1]) : null;
-    if (month && day && day >= 1 && day <= 31) {
+    if (month && day) {
       const mi = MONTHS.findIndex((m) => m.startsWith(month));
-      const year = Number(todayKey.slice(0, 4));
-      const candidate = `${year}-${String(mi + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-      date = candidate >= todayKey ? candidate : `${year + 1}${candidate.slice(4)}`;
+      const startYear = Number(todayKey.slice(0, 4));
+      for (let year = startYear; year <= startYear + 8; year++) {
+        const candidate = `${year}-${String(mi + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        if (isRealDateKey(candidate) && candidate >= todayKey) {
+          date = candidate;
+          break;
+        }
+      }
     }
   }
 
   let time: string | null = null;
-  const t12 = low.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/);
+  const t12 = low.match(/\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(am|pm)\b/);
   const t24 = low.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
   if (t12) {
     let h = Number(t12[1]) % 12;

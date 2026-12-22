@@ -22,13 +22,14 @@ describe("durationFromLabel", () => {
     expect(durationFromLabel("Deep work (1h 30 min)")).toBe(90);
     expect(durationFromLabel("Reading (2 hours 15 min)")).toBe(135);
     expect(durationFromLabel("Reading (1.5 h)")).toBe(90);
-    expect(durationFromLabel("Stretch (90m)")).toBe(90);
   });
 
   it("ignores durations outside parentheses and non-time words", () => {
     expect(durationFromLabel("Run 45 min before class")).toBeNull();
     expect(durationFromLabel("Trip planning (2 months out)")).toBeNull();
     expect(durationFromLabel("Walk (1 mile)")).toBeNull();
+    expect(durationFromLabel("Sprints (6 x 400 m)")).toBeNull(); // metres
+    expect(durationFromLabel("Sprint (400m)")).toBeNull();
   });
 });
 

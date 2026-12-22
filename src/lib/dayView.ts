@@ -41,7 +41,10 @@ export interface DaySummary {
 export function durationFromLabel(label: string): number | null {
   for (const group of label.matchAll(/\(([^()]*)\)/g)) {
     const hours = /(?<![\d.])(\d+(?:\.\d+)?)\s*h(?:ours?|rs?)?\b/i.exec(group[1]);
-    const mins = /(?<![\d.])(\d+)\s*m(?:ins?|inutes?)?\b/i.exec(group[1]);
+    // A bare "m" counts as minutes only after hours: "(400 m)" is a distance.
+    const mins = hours
+      ? /(?<![\d.])(\d+)\s*m(?:ins?|inutes?)?\b/i.exec(group[1])
+      : /(?<![\d.])(\d+)\s*min(?:s|utes?)?\b/i.exec(group[1]);
     if (hours || mins) {
       return Math.round(Number(hours?.[1] ?? 0) * 60) + Number(mins?.[1] ?? 0);
     }

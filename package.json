@@ -43,7 +43,7 @@
     "eslint-config-next": "15.5.31",
     "pg": "^8.22.0",
     "tailwindcss": "^4",
-    "typescript": "5.8.2",
+    "typescript": "^5",
     "vitest": "^3.2.6"
   }
 }

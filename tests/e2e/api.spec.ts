@@ -1,8 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-import { envLocal } from "./env";
+import { e2eSkipReason, envLocal, envLocalOptional } from "./env";
 
-const H = { "x-api-secret": envLocal("AUTH_SECRET") };
+const skipReason = e2eSkipReason([
+  "DASHBOARD_PASSWORD",
+  "AUTH_SECRET",
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "SUPABASE_SERVICE_ROLE_KEY",
+]);
+test.skip(skipReason !== null, skipReason ?? "");
+
+const H = { "x-api-secret": envLocalOptional("AUTH_SECRET") ?? "" };
 
 test.describe("applications pipeline (API)", () => {
   test("create → move through statuses → delete-equivalent", async ({ request }) => {

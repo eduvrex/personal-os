@@ -1,9 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { envLocal } from "./env";
+import { e2eSkipReason, envLocalOptional } from "./env";
 
-const PASSWORD = envLocal("DASHBOARD_PASSWORD");
-const API_SECRET = envLocal("AUTH_SECRET");
+const skipReason = e2eSkipReason(["DASHBOARD_PASSWORD", "AUTH_SECRET"]);
+test.skip(skipReason !== null, skipReason ?? "");
+
+const PASSWORD = envLocalOptional("DASHBOARD_PASSWORD") ?? "";
+const API_SECRET = envLocalOptional("AUTH_SECRET") ?? "";
 
 test.describe("auth gate", () => {
   test("unauthenticated page visit redirects to /login", async ({ page }) => {

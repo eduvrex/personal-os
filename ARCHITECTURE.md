@@ -8,8 +8,10 @@ Vercel. TypeScript everywhere; path alias `@/*` → `src/*`.
 ## Repo layout
 
 `src/` app code · `supabase/migrations/` schema (+ `supabase/seed/demo.sql`, a fictional demo
-dataset) · `tests/{unit,e2e}` · `scripts/` the migration runner + the two Gmail Apps Script
-forwarders · `design/ds-bundle/` visual source material ·
+dataset) · `tests/{unit,e2e}` (unit tests mock the database with `tests/unit/helpers/fakeDb.ts`) ·
+`scripts/` the migration runner + the two Gmail Apps Script forwarders ·
+`design/ds-bundle/` visual source material · `docs/screenshots/` README images ·
+`.github/workflows/ci.yml` lint + tsc + unit tests + build (placeholder env, no secrets) ·
 `inbox/` the drop folder for syllabi and documents to ingest. The project root holds config plus
 `README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `CLAUDE.md` and nothing else.
 
@@ -192,8 +194,9 @@ Telegram idempotency). Personal SEED data (profile, Akrov project, default rhyth
 and deliberately kept out of the repo; `supabase/seed/demo.sql` provides a fictional dataset instead. Backups via
 `/api/admin/backup` + `BackupSection`; `buildSnapshot` redacts advisor-only private data at source
 (private profile columns + `knowledge_base` private-tier rows) so no export/bucket carries it. Env: `.env.local` (every name is listed in `.env.example`; secrets never in
-repo). Tests: `tests/unit` (vitest, `npm run test:unit`), `tests/` e2e (Playwright,
-`npm run test:e2e`). Build/lint: `npm run build`, `npm run lint`.
+repo). Tests: `tests/unit` (vitest, `npm run test:unit`), `tests/e2e` (Playwright,
+`npm run test:e2e`; skips itself when `.env.local` or `DASHBOARD_PASSWORD` is missing — see
+`tests/e2e/env.ts`). Build/lint: `npm run build`, `npm run lint`.
 
 Keep this file updated when adding a tab, lib module, or integration — it's the cheap map that
 saves every future session a full-repo crawl.

@@ -8,6 +8,21 @@ Telegram bot that also takes voice notes.
 This is the public edition of my private repo. The code is the same; my personal data, seed
 files and two private modules are not included (see [What's not here](#whats-not-here)).
 
+[![CI](https://github.com/eduvrex/personal-os/actions/workflows/ci.yml/badge.svg)](https://github.com/eduvrex/personal-os/actions/workflows/ci.yml)
+
+## Screenshots
+
+The real app running on the fictional demo dataset in `supabase/seed/demo.sql` — one theme per
+screenshot, same Home dashboard.
+
+**Night** (default)
+
+![Home dashboard, night theme: today's rhythm, next steps toward goals, task inbox, brain search and reflect cards](docs/screenshots/personal-os-night.jpg)
+
+**Day**
+
+![Home dashboard, day theme: the same cards on ivory paper](docs/screenshots/personal-os-day.jpg)
+
 ## Highlights
 
 - **18 boards, 84 API routes, ~27k lines of TypeScript**, built in waves from written specs with
@@ -83,10 +98,17 @@ npm run dev                       # http://localhost:3000, log in with DASHBOARD
 
 ```bash
 npm run lint
-npm run test:unit    # vitest — 240 tests, including the privacy guardrails
-npm run test:e2e     # playwright — needs a running app and .env.local
+npx tsc --noEmit
+npm run test:unit    # vitest — 330+ tests, including the privacy guardrails
+npm run test:e2e     # playwright — skips itself unless .env.local is configured
 npm run build
 ```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, the type check, the unit
+tests and a production build on every push and pull request, on Node 20. The build uses
+placeholder environment values, so CI needs no secrets. The Playwright suite drives a real dev
+server against a real Supabase project, so it is local-only: on a fresh clone `npm test` runs the
+unit tests and reports the e2e specs as skipped.
 
 ## Layout
 
@@ -100,6 +122,8 @@ npm run build
 | `supabase/migrations/` | Schema, applied in order with `scripts/apply-migration.mjs` |
 | `supabase/seed/demo.sql` | A fictional student, for trying the app |
 | `tests/unit`, `tests/e2e` | Vitest and Playwright |
+| `docs/screenshots/` | The images shown above |
+| `.github/workflows/` | CI |
 | `design/` | Design-system bundle |
 | `scripts/` | Migration runner and the Gmail → dashboard Apps Script forwarders |
 

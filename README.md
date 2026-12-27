@@ -1,6 +1,6 @@
 # Personal OS
 
-A single-user life dashboard I built and use every day: school, tasks, calendar, money, goals,
+A single-user life dashboard I use every day: school, tasks, calendar, money, goals,
 journal, fitness and a startup inbox in one Next.js app, with an AI assistant that reads all of it
 and suggests what to do next. I can add things from the web, a command palette or a Telegram bot
 that also takes voice notes.
@@ -12,6 +12,19 @@ This is the public edition of my private repo. The code is the same, but my pers
 files and two private modules are left out (see [What's not here](#whats-not-here)).
 
 [![CI](https://github.com/eduvrex/personal-os/actions/workflows/ci.yml/badge.svg)](https://github.com/eduvrex/personal-os/actions/workflows/ci.yml)
+
+## Who did what
+
+Claude Code wrote nearly all of the code. I decide what the app should do, use it, and send back
+what breaks or annoys me. The private repo has 113 commits from 25 June to 9 November 2026, and 98 of
+them credit Claude as co-author. This public copy starts from one cleaned-up commit because the
+private history holds my personal data.
+
+**A mistake worth knowing about.** The Telegram export promised to leave out private journal entries.
+It left out entries marked `personal` but not entries marked `private`, and a second copy of both
+went out with the raw messages they came from. All 332 tests passed, because none of them ran the
+export. An outside review found it on 27 December 2026. The export now drops anything it can't show
+to be public, and [`sharingExport.test.ts`](tests/unit/sharingExport.test.ts) runs the real thing.
 
 ## Screenshots
 
@@ -28,8 +41,7 @@ screenshot, same Home dashboard.
 
 ## Highlights
 
-It was built in waves from written specs with AI coding agents (Claude Code), then reviewed and
-hardened. It has 17 tabs, 84 API routes and about 27k lines of TypeScript.
+It has 17 tabs, 84 API routes and about 27k lines of TypeScript.
 
 - One input box, a Telegram message or a voice note gets sorted into up to five items: task,
   event, journal entry, plan milestone, application or reading-list book. Claude does the sorting,
@@ -43,14 +55,15 @@ hardened. It has 17 tabs, 84 API routes and about 27k lines of TypeScript.
   a streak.
 - An editable daily routine is merged with work shifts into a timeline for each day. The bot
   pings before focus blocks and asks how they went afterwards.
-- Private journal entries, my academic record and the private part of the assistant's notes are
-  kept out of the home page, résumés, exports and public AI prompts. Unit tests read the import
-  graph and fail the build if a module that renders or exports data starts reading a private
-  source (see [The guardrails](#the-guardrails)).
+- Journal entries marked private, and personal check-ins, are filtered out of the home page's
+  journal and recent-capture cards, memory indexing, nudges and the Telegram data export. My
+  academic record and the private part of the assistant's notes are left out of that export and of
+  résumés. Unit tests cover these rules (see [The guardrails](#the-guardrails)).
 - All model calls go through one file, `src/lib/ai.ts`, which handles timeouts, retries, model
   tiers and messy JSON. A test fixes the list of modules allowed to call it.
 - Vercel Cron runs the morning briefing, reminders and nudges. Backups go to a private storage
-  bucket with private data removed first, and there is a view for checking what capture did.
+  bucket. They include the journal and leave out the academic record and the private notes. There
+  is also a view for checking what capture did.
 
 ## Stack
 
@@ -101,7 +114,7 @@ npm run dev                       # http://localhost:3000, log in with DASHBOARD
 ```bash
 npm run lint
 npx tsc --noEmit
-npm run test:unit    # vitest — 330+ tests, including the privacy guardrails
+npm run test:unit    # vitest — 340 tests, including the privacy guardrails
 npm run test:e2e     # playwright — skips itself unless .env.local is configured
 npm run build
 ```
@@ -131,15 +144,20 @@ unit tests and reports the e2e specs as skipped.
 
 ## The guardrails
 
-Each rule has a unit test that fails if it is broken.
+These are the rules the unit tests check, using invented records or by searching the source
+files. They do not run against a real database or a real Telegram chat.
 
 | Rule | Test |
 |---|---|
-| Private journal entries and the personal space never reach the public Reflect feed, memory search or the nudge engine | `privacy.test.ts` |
-| The academic record is only used by the nudge engine, to keep advice realistic. It is never shown or put in a résumé, briefing or export | `academicPrivacy.test.ts` |
-| The assistant's notes have two tiers. Private items reach only the advisor and the private Q&A, never the home page, résumés, public nudges or backups | `knowledgeBasePrivacy.test.ts` |
+| The Telegram export has no journal entry marked private or personal, and no capture holding one, including a second item in the same message | `sharingExport.test.ts` |
+| Captures with that text are also left out of the Home recent list, the nudge prompt and the memory backfill, and redacted in the capture audit | `sharingExport.test.ts` |
+| The Reflect feed leaves out the personal space; the Home preview also leaves out private entries; new private or personal entries are not indexed for search | `privacy.test.ts` |
+| Only the nudge engine imports the academic record. A list of other modules, including résumé, briefing and Telegram, never references it, and it is removed from snapshots | `academicPrivacy.test.ts` |
+| The nudge engine reads only the public tier of the assistant's notes; résumé and memory code do not read them; the private tier is removed from snapshots | `knowledgeBasePrivacy.test.ts` |
 | Only `src/lib/ai.ts` imports an LLM SDK | `llmGuardrail.test.ts` |
-| Every table created by a migration is in the backup list, and private columns are removed before export | `backupTables.test.ts` |
+| Every table created by a migration is in the backup list | `backupTables.test.ts` |
+
+The export still contains other personal data, such as forwarded emails and transactions.
 
 ## Fitness ingest
 

@@ -3,6 +3,7 @@ import { type NextRequest } from "next/server";
 import { rerouteCapture } from "@/lib/capture";
 import { db, USER_ID } from "@/lib/db";
 import { opsResponse, verifyOpsKey } from "@/lib/opsToken";
+import { loadHiddenCaptureIds } from "@/lib/privacy";
 import { rateLimit, tooMany } from "@/lib/rateLimit";
 import type { CaptureRoute } from "@/lib/types";
 
@@ -13,9 +14,9 @@ export const maxDuration = 60;
  * misroutes from a Claude session (which can only GET; auth via
  * `?key=<ops token>`, middleware lets the path through, route fail-closes).
  *
- * PRIVACY: personal-space content NEVER leaves. Captures routed to `personal`
- * have their text redacted; journal listing excludes personal/private rows
- * entirely. The one write op, `&reroute=<captureId>&to=<route>`, goes through
+ * PRIVACY: a capture with private or personal text (see hiddenCaptureIds in
+ * lib/privacy.ts) has its text redacted; journal listing excludes
+ * personal/private rows entirely. Task titles are not checked. The one write op, `&reroute=<captureId>&to=<route>`, goes through
  * the same rerouteCapture used by the Telegram inline buttons (artifact
  * cleanup + memory hygiene included) — no raw table writes.
  */
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
     const [captures, artifacts, tasks, journal] = await Promise.all([
       db()
         .from("raw_captures")
-        .select("id,created_at,source,raw_text,routed_to,routed_id,llm_source,confidence,status")
+        .select("id,created_at,source,raw_text,routed_to,routed_id,classification,llm_source,confidence,status")
         .eq("user_id", USER_ID)
         .order("created_at", { ascending: false })
         .limit(40),
@@ -83,10 +84,13 @@ export async function GET(request: NextRequest) {
       if (r.error) throw new Error(r.error.message);
     }
 
+    const hidden = await loadHiddenCaptureIds(captures.data ?? []);
+
     return opsResponse({
       captures: (captures.data ?? []).map((c) => ({
         ...c,
-        raw_text: c.routed_to === "personal" ? "[personal — redacted]" : short(c.raw_text),
+        classification: undefined, // read for the check only; it holds the text
+        raw_text: hidden.has(String(c.id)) ? "[private — redacted]" : short(c.raw_text),
       })),
       artifacts: (artifacts.data ?? []).map((a) => {
         const x = (a.extraction ?? {}) as Record<string, unknown>;

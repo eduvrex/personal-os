@@ -123,6 +123,20 @@ export async function setJournalPrivate(
     for (const c of caps.data ?? []) {
       customIds.push(`journal:${c.id}`, `capture:${c.id}`);
     }
+    // A later item of a multi-item capture is linked only through its artifact,
+    // and indexed as `<type>:<captureId>:<index>`.
+    const items = await db()
+      .from("capture_artifacts")
+      .select("capture_id,item_index")
+      .eq("user_id", USER_ID)
+      .eq("routed_id", id);
+    for (const a of items.data ?? []) {
+      customIds.push(
+        `journal:${a.capture_id}:${a.item_index}`,
+        `capture:${a.capture_id}`,
+        `capture:${a.capture_id}:${a.item_index}`,
+      );
+    }
     await removeMemoryByCustomIds(customIds);
   } else {
     // Made public again → re-index for search.

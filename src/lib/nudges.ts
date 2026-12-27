@@ -11,6 +11,7 @@ import { listApplications } from "@/lib/applications";
 import { buildFinanceOverview } from "@/lib/financeOverview";
 import { queryTasks } from "@/lib/tasks";
 import { localDateKey } from "@/lib/localDate";
+import { loadHiddenCaptureIds } from "@/lib/privacy";
 import type { NudgeDTO, PlanDTO } from "@/lib/types";
 
 /**
@@ -66,22 +67,25 @@ export async function buildNudgeContext({ includePrivateAcademic = true } = {}) 
       queryTasks({ urgency: "week", status: "open" }),
       db()
         .from("raw_captures")
-        .select("raw_text,routed_to,routed_id,created_at")
+        .select("id,raw_text,status,routed_to,routed_id,classification,created_at")
         .eq("user_id", USER_ID)
         .order("created_at", { ascending: false })
         .limit(25),
     ]);
 
   // Never feed private (personal-space or private-marked) content to the nudge
-  // engine. Exclude captures routed to the personal space and any capture whose
-  // routed journal entry is private/personal.
+  // engine, including a second item inside a multi-item capture.
   const priv = await db()
     .from("journal_entries")
     .select("id")
     .eq("user_id", USER_ID)
     .or("private.eq.true,personal.eq.true");
   const privateIds = new Set((priv.data ?? []).map((r) => String(r.id)));
-  const captureRows = filterNudgeCaptures(captures.data ?? [], privateIds).slice(0, 5);
+  const recent = captures.data ?? [];
+  const hidden = await loadHiddenCaptureIds(recent);
+  const captureRows = filterNudgeCaptures(recent, privateIds)
+    .filter((c) => !hidden.has(String(c.id)))
+    .slice(0, 5);
 
   const planLines = (plans as PlanDTO[]).flatMap((p) => {
     const head = `- Plan: ${p.title}${p.target_date ? ` (target ${p.target_date}, ${daysUntil(p.target_date)}d)` : ""}${p.savings_target ? ` savings target $${p.savings_target} vs current $${Math.round(savings)}` : ""} — ${p.progress}%`;

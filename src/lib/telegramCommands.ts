@@ -97,7 +97,7 @@ On request I can also send:
 • tasks — today's open tasks
 • events — your calendar for the next 7 days
 • spending — assets & this month's spending
-• backup — full JSON export of your data
+• backup — JSON export of your data, with private items left out
 
 Just say the word (or "send me my cv as pdf").`;
 
@@ -263,10 +263,9 @@ export async function runCommand(
     }
 
     case "backup": {
-      // Telegram chats live on Telegram's servers — buildSharingSnapshot
-      // centralizes what may leave the app (no Plaid tokens, no card data, no
-      // private entries). Full snapshots
-      // stay in the private Supabase backups bucket (cron / Me tab).
+      // Telegram chats live on Telegram's servers. What may leave the app is
+      // decided in one place, redactForSharing in backup.ts. The bucket backup
+      // (cron / Me tab) keeps the journal and Plaid tables that are cut here.
       const snapshot = await buildSharingSnapshot();
 
       const buffer = Buffer.from(JSON.stringify(snapshot, null, 2), "utf8");
@@ -275,7 +274,7 @@ export async function runCommand(
         buffer,
         filename: `personal-os-export-${stamp}.json`,
         caption:
-          "Data export (excludes Plaid tokens, card data, and private entries — those stay in the app's own backups).",
+          "Data export. Left out: Plaid tokens, the credit card table, private and personal journal entries and messages captured with them, private notes and nudges. Forwarded emails and transactions are included.",
       });
       return;
     }

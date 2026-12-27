@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "@/lib/db";
+import { hiddenCaptureIds, isPublicEntry } from "@/lib/privacy";
 
 /**
  * Every table included in a snapshot. Exported so
@@ -58,10 +59,12 @@ export function stripPrivateKnowledgeRows(rows: unknown[]): unknown[] {
 }
 
 /**
- * Full JSON snapshot of every table. Paginates so large tables (transactions)
- * are complete, and THROWS on any read error — a backup silently missing a
- * table is worse than no backup. The `profile` table is redacted of its
- * advisor-only private columns before it ever enters the snapshot.
+ * JSON snapshot of every table in TABLES, used for the private backups bucket.
+ * It includes private and personal journal entries and Plaid items. It leaves
+ * out two things, which this backup therefore does not protect: the
+ * advisor-only `profile` column and private-tier knowledge_base rows.
+ * Paginates so large tables (transactions) are complete, and THROWS on any
+ * read error — a backup silently missing a table is worse than no backup.
  */
 export async function buildSnapshot(): Promise<Snapshot> {
   const tables: Record<string, unknown[]> = {};
@@ -88,23 +91,64 @@ export async function buildSnapshot(): Promise<Snapshot> {
   return { generated_at: new Date().toISOString(), tables };
 }
 
+type Row = Record<string, unknown>;
+
+/** Tables that never go into the sharing export. */
+const NOT_SHARED = [
+  "plaid_items",
+  "credit_cards",
+  "memory_chunks", // copies of written text, with no flag to check
+  "nudges", // generated from captures, so a nudge can repeat one
+];
+
+/** Tables a capture can create rows in, other than journal_entries. */
+const CAPTURE_TARGETS = ["tasks", "calendar_events", "paths", "reading_books", "applications"];
+
 /**
- * A snapshot fit to LEAVE the app (the Telegram "backup" command — chats live
- * on Telegram's servers). On top of buildSnapshot's always-on redactions it
- * drops Plaid items, card data, and private journal entries. Full
- * snapshots stay in the private backups bucket.
+ * Cut a full snapshot down to what may leave the app. A journal entry stays
+ * only if both `personal` and `private` are false. A capture stays only if it
+ * passes {@link hiddenCaptureIds}; otherwise its artifacts and the rows it
+ * created are dropped too, since a sibling item can hold the whole message.
+ * Pure.
+ */
+export function redactForSharing(full: Snapshot["tables"]): Snapshot["tables"] {
+  const tables = { ...full } as Record<string, Row[]>;
+  const captures = tables.raw_captures ?? [];
+  const artifacts = tables.capture_artifacts ?? [];
+  const hidden = hiddenCaptureIds(captures, artifacts, tables.journal_entries ?? []);
+  const fromHidden = new Set(
+    [
+      ...captures.filter((c) => hidden.has(String(c.id))),
+      ...artifacts.filter((a) => hidden.has(String(a.capture_id))),
+    ].map((r) => String(r.routed_id)),
+  );
+  const shared = new Set(captures.map((c) => String(c.id)).filter((id) => !hidden.has(id)));
+
+  for (const t of NOT_SHARED) delete tables[t];
+  tables.journal_entries = (tables.journal_entries ?? []).filter(isPublicEntry);
+  tables.raw_captures = captures.filter((c) => shared.has(String(c.id)));
+  tables.capture_artifacts = artifacts.filter((a) => shared.has(String(a.capture_id)));
+  for (const t of CAPTURE_TARGETS) {
+    tables[t] = (tables[t] ?? []).filter((r) => !fromHidden.has(String(r.id)));
+  }
+  // Error messages can quote the row that failed.
+  tables.telegram_updates = (tables.telegram_updates ?? []).map((row) => {
+    const copy = { ...row };
+    delete copy.error;
+    return copy;
+  });
+  tables.knowledge_base = (tables.knowledge_base ?? []).filter((r) => r.tier === "public");
+  return tables;
+}
+
+/**
+ * The snapshot the Telegram "backup" command sends (chats live on Telegram's
+ * servers). See {@link redactForSharing}. It still holds other personal data,
+ * including forwarded emails, accounts and transactions.
  */
 export async function buildSharingSnapshot(): Promise<Snapshot> {
   const snapshot = await buildSnapshot();
-  const EXCLUDED = [
-    "plaid_items",
-    "credit_cards",
-  ];
-  for (const t of EXCLUDED) delete snapshot.tables[t];
-  snapshot.tables.journal_entries = (snapshot.tables.journal_entries ?? []).filter(
-    (row) => !(row as { personal?: boolean }).personal,
-  );
-  return snapshot;
+  return { ...snapshot, tables: redactForSharing(snapshot.tables) };
 }
 
 const BUCKET = "backups";

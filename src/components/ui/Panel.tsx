@@ -13,12 +13,7 @@ interface PanelProps {
   children: ReactNode;
 }
 
-/**
- * Shared editorial card wrapper: flat warm surface, ivory hairline border,
- * a faint top highlight, and a tracked mono section label instead of a heavy
- * header. Cards rise into view as they enter the viewport (staggered with
- * their siblings) and lift a breath on hover.
- */
+/** Shared card wrapper. Cards rise into view as they enter the viewport. */
 export function Panel({ title, meta, className = "", children }: PanelProps) {
   const ref = useReveal<HTMLElement>();
   return (

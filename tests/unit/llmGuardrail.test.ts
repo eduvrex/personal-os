@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * THE LLM-IMPORT GUARDRAIL (companion to healthGuardrail.test.ts):
+ * THE LLM-IMPORT GUARDRAIL:
  * every module that talks to an LLM provider is a potential egress for
  * private data, so LLM access stays consciously reviewed. Two rings:
  *

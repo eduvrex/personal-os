@@ -2,11 +2,14 @@
 
 A single-user life dashboard I built and use every day: school, tasks, calendar, money, goals,
 journal, fitness and a startup inbox in one Next.js app, with an AI assistant that reads all of it
-and suggests what to do next. Capture works from anywhere — the web, a command palette, or a
-Telegram bot that also takes voice notes.
+and suggests what to do next. I can add things from the web, a command palette or a Telegram bot
+that also takes voice notes.
 
-This is the public edition of my private repo. The code is the same; my personal data, seed
-files and two private modules are not included (see [What's not here](#whats-not-here)).
+I wanted a second brain: one place to see everything, from school tasks to reminders. I also wanted
+an agent I could message from my phone, to send me a daily memo and answer questions.
+
+This is the public edition of my private repo. The code is the same, but my personal data, seed
+files and two private modules are left out (see [What's not here](#whats-not-here)).
 
 [![CI](https://github.com/eduvrex/personal-os/actions/workflows/ci.yml/badge.svg)](https://github.com/eduvrex/personal-os/actions/workflows/ci.yml)
 
@@ -25,29 +28,29 @@ screenshot, same Home dashboard.
 
 ## Highlights
 
-- **18 boards, 84 API routes, ~27k lines of TypeScript**, built in waves from written specs with
-  AI coding agents (Claude Code), then reviewed and hardened.
-- **Capture engine.** One input box (or a Telegram message, or a voice note) is classified by
-  Claude → OpenAI → a regex fallback into up to five routed items — task, event, journal entry,
-  plan milestone, application, reading-list book — with dates and times grounded against the
-  source text so a model can't silently drop "Friday at 3".
-- **Privacy guardrails enforced by tests, not by convention.** Private journal entries, the
-  advisor-only academic record and the private tier of the assistant's knowledge base are kept
-  out of Home, résumés, exports and public AI prompts. Unit tests read the import graph and
-  fail the build if a module that renders or exports data starts reading a private source.
-- **One LLM chokepoint.** `src/lib/ai.ts` is the only file allowed to import an LLM SDK; a test
-  pins the allowlist of modules that may call it. Timeouts, retries, model tiers and tolerant
-  JSON extraction live in one place.
-- **Money cockpit.** Plaid account sync with per-item fault isolation and a reconnect flow,
-  encrypted access tokens, spending categories with overrides and budgets, net worth behind a
-  PIN, and a wish list gated by a monthly cap.
-- **School HQ.** Canvas LMS sync, syllabus-derived course metadata, and a dated "runway" of
-  graded work. A lock-in mode turns the front page into an exam countdown with daily
-  non-negotiables and a streak.
-- **Daily rhythm.** An editable routine merged with work shifts into a per-day timeline; the bot
+It was built in waves from written specs with AI coding agents (Claude Code), then reviewed and
+hardened. It has 17 tabs, 84 API routes and about 27k lines of TypeScript.
+
+- One input box, a Telegram message or a voice note gets sorted into up to five items: task,
+  event, journal entry, plan milestone, application or reading-list book. Claude does the sorting,
+  with OpenAI and then a regex as fallbacks. Dates and times are checked against the original
+  text so a model can't silently drop "Friday at 3".
+- The money tabs sync accounts through Plaid with encrypted access tokens. One broken bank
+  connection doesn't stop the others and gets a reconnect prompt. Spending has categories with
+  overrides and budgets, net worth sits behind a PIN, and the wish list has a monthly cap.
+- The school tab syncs Canvas, keeps course details from the syllabi and shows graded work by
+  date. A lock-in mode turns the front page into an exam countdown with daily non-negotiables and
+  a streak.
+- An editable daily routine is merged with work shifts into a timeline for each day. The bot
   pings before focus blocks and asks how they went afterwards.
-- **Ops.** Vercel Cron for the morning briefing, reminders and nudges; backups to a private
-  storage bucket with private data redacted at the source; a capture-audit view for debugging.
+- Private journal entries, my academic record and the private part of the assistant's notes are
+  kept out of the home page, résumés, exports and public AI prompts. Unit tests read the import
+  graph and fail the build if a module that renders or exports data starts reading a private
+  source (see [The guardrails](#the-guardrails)).
+- All model calls go through one file, `src/lib/ai.ts`, which handles timeouts, retries, model
+  tiers and messy JSON. A test fixes the list of modules allowed to call it.
+- Vercel Cron runs the morning briefing, reminders and nudges. Backups go to a private storage
+  bucket with private data removed first, and there is a view for checking what capture did.
 
 ## Stack
 
@@ -77,8 +80,7 @@ flowchart LR
 
 Route handlers are thin: validate, then call a `src/lib` module. Every table has row-level
 security enabled with no policies, so client roles can't read anything; only the server's
-service-role key can. **[ARCHITECTURE.md](ARCHITECTURE.md)** is a one-page map of every route,
-module, the auth model and the background jobs.
+service-role key can. [ARCHITECTURE.md](ARCHITECTURE.md) maps the routes, modules, login and background jobs.
 
 ## Run it
 
@@ -129,17 +131,15 @@ unit tests and reports the e2e specs as skipped.
 
 ## The guardrails
 
-Each is a unit test that fails if the rule is broken:
+Each rule has a unit test that fails if it is broken.
 
-- **Private journal** — private entries and the personal space never reach the public Reflect
-  feed, memory search, or the nudge engine (`privacy.test.ts`).
-- **Academic record** — advisor-only; consumed by the nudge engine for realism, never rendered,
-  never in a résumé, briefing or export (`academicPrivacy.test.ts`).
-- **Knowledge base** — two tiers; private items reach only the advisor and the private Q&A, never
-  Home, résumés, public nudges or backups (`knowledgeBasePrivacy.test.ts`).
-- **LLM access** — only `src/lib/ai.ts` imports an LLM SDK (`llmGuardrail.test.ts`).
-- **Backups** — every table created by a migration is in the backup list
-  (`backupTables.test.ts`), and private columns are redacted at the source.
+| Rule | Test |
+|---|---|
+| Private journal entries and the personal space never reach the public Reflect feed, memory search or the nudge engine | `privacy.test.ts` |
+| The academic record is only used by the nudge engine, to keep advice realistic. It is never shown or put in a résumé, briefing or export | `academicPrivacy.test.ts` |
+| The assistant's notes have two tiers. Private items reach only the advisor and the private Q&A, never the home page, résumés, public nudges or backups | `knowledgeBasePrivacy.test.ts` |
+| Only `src/lib/ai.ts` imports an LLM SDK | `llmGuardrail.test.ts` |
+| Every table created by a migration is in the backup list, and private columns are removed before export | `backupTables.test.ts` |
 
 ## Fitness ingest
 

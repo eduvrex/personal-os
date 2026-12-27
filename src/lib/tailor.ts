@@ -5,7 +5,7 @@ import { updateApplication } from "@/lib/applications";
 import { getResume } from "@/lib/resume";
 
 /**
- * W5 — Tailor the stored CV to a pasted job description. Heavy model,
+ * Tailor the stored CV to a pasted job description. Heavy model,
  * explicit paid action. TRUTHFULNESS IS THE INVARIANT: only content already
  * in the CV may appear — reordered, re-emphasized, reworded. Output lands on
  * the matching application as "Ready — review & send"; nothing is submitted.

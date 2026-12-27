@@ -13,7 +13,6 @@ export async function POST(request: NextRequest) {
 
   try {
     if (!Number.isFinite(limit) || limit <= 0) {
-      // Clear the budget.
       const { error } = await db()
         .from("budgets")
         .delete()

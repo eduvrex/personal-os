@@ -52,8 +52,7 @@ export function AkrovBoard() {
           const items = (tasks ?? [])
             .filter((t) => (t.urgency ?? "inbox") === lane.key)
             .sort(laneSort);
-          // Collapse empty non-primary lanes into nothing? No — predictable
-          // structure beats cleverness; every lane always renders.
+          // Empty lanes still render, so the layout doesn't shift.
           return (
             <Panel key={lane.key} title={lane.title} meta={loading ? "…" : `${items.length} open`}>
               {loading ? null : items.length === 0 ? (
@@ -78,9 +77,7 @@ export function AkrovBoard() {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Email feed
-// ---------------------------------------------------------------------------
 
 function EmailInbox({ onConverted }: { onConverted: () => void }) {
   const { data, loading, error, reload } = useResource<AkrovEmailDTO[]>("/api/akrov/emails");

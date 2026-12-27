@@ -4,7 +4,7 @@ import { db, USER_ID } from "@/lib/db";
 import type { CanvasAssignmentDTO, CanvasCourseDTO } from "@/lib/types";
 
 /**
- * W4 — Canvas LMS, READ-ONLY, via a personal access token.
+ * Canvas LMS, READ-ONLY, via a personal access token.
  *
  * Env: CANVAS_BASE_URL (e.g. https://school.instructure.com) and
  * CANVAS_ACCESS_TOKEN. Both server-side only. When absent, everything here

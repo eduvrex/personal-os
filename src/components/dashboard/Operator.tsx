@@ -67,7 +67,6 @@ export function Operator() {
         <div className="font-mono text-[10px] font-medium uppercase tracking-[0.15em] text-ember">
           Today&apos;s intention
         </div>
-        {/* The one hand-written moment on the Home page — italic serif. */}
         <input
           value={value}
           onChange={(e) => setValue(e.target.value)}

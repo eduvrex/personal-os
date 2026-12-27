@@ -393,7 +393,7 @@ main > * {
   }
 }
 
-/* The recurring ember asterisk turns, very slowly — alive, not busy. */
+/* Very slow spin for the ember asterisk. */
 .asterisk-spin {
   animation: spin-slow 16s linear infinite;
 }

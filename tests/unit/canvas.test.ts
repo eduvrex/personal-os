@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// --- Chainable Supabase query recorder (see privacy.test.ts) ---------------
+// Chainable Supabase query recorder (see privacy.test.ts)
 
 interface DbCall {
   method: string;

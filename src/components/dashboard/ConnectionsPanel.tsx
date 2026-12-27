@@ -54,7 +54,7 @@ export function ConnectionsPanel() {
           );
         })}
 
-        {/* W6 — deferred on purpose. */}
+        {/* Deferred on purpose. */}
         <li className="flex items-center gap-3 border-t border-white/[0.05] py-2.5">
           <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-white/20" />
           <div className="min-w-0 flex-1">

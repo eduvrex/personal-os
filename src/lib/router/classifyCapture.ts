@@ -193,9 +193,7 @@ async function extractWithOpenAI(text: string): Promise<CaptureExtraction[] | nu
   return parseExtractions(res.choices[0]?.message?.content, "openai");
 }
 
-// ---------------------------------------------------------------------------
 // Deterministic fallback — keyword routing + date/time parsing
-// ---------------------------------------------------------------------------
 
 const TASK_RE =
   /\b(remind|todo|to-do|submit|email|call|book|buy|pay|finish|due|deadline|assignment|read|study|problem set)\b/;

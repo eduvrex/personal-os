@@ -367,9 +367,7 @@ export async function linkJobEmail(id: string, applicationId: string | null): Pr
 }
 
 
-// ---------------------------------------------------------------------------
 // Noise filter
-// ---------------------------------------------------------------------------
 
 /**
  * Job boards send far more marketing than mail from actual employers. These
@@ -414,9 +412,7 @@ export function isNoise(from: string | null, subject: string): boolean {
   return NOISE_SUBJECTS.some((phrase) => subj.includes(` ${norm(phrase)} `));
 }
 
-// ---------------------------------------------------------------------------
 // Outcome classifier
-// ---------------------------------------------------------------------------
 
 export type Outcome = "rejected" | "interview" | "offer" | "ack";
 
@@ -467,9 +463,7 @@ export function classifyOutcome(subject: string, snippet: string | null): Outcom
   return null;
 }
 
-// ---------------------------------------------------------------------------
 // Daily triage
-// ---------------------------------------------------------------------------
 
 export interface TriageResult {
   scanned: number;

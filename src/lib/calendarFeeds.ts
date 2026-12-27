@@ -146,9 +146,7 @@ export async function deleteFeed(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-// ---------------------------------------------------------------------------
 // Fetching (per-feed 5-minute cache, per-feed fault isolation)
-// ---------------------------------------------------------------------------
 
 const FEED_TTL_MS = 5 * 60 * 1000;
 const feedCache = new Map<string, { at: number; text: string }>();

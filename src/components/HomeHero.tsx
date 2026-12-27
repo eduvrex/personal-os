@@ -7,10 +7,7 @@ import { AsteriskCluster, RisingWords } from "@/components/ui/PageHeader";
 import { useParallax } from "@/lib/reveal";
 
 /**
- * The Home page's editorial cover: a time-of-day greeting set enormous in
- * the display serif (name in italic), under a mono folio line. The greeting
- * rises word by word, the ghost type drifts on scroll, and a "scroll" cue
- * sits in the closing rule until the reader moves. Greeting and date resolve
+ * Home page cover with a time-of-day greeting. Greeting and date resolve
  * after mount so SSR and client never disagree.
  */
 export function HomeHero() {

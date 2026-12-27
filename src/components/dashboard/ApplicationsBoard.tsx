@@ -58,9 +58,7 @@ function isSoon(a: ApplicationDTO): boolean {
   return days >= 0 && days <= 30;
 }
 
-// ---------------------------------------------------------------------------
 // Job-search email feed
-// ---------------------------------------------------------------------------
 
 /**
  * Mail forwarded from the job-search Gmail account. Items matched to an

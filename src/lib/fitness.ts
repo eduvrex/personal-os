@@ -13,7 +13,7 @@ import type { WorkoutDTO } from "@/lib/types";
 
 /**
  * Fitness module — workout list + the ingest seam for the external lifting
- * app (H4). Ingest upserts by (user_id, external_id) so the other app can
+ * app. Ingest upserts by (user_id, external_id) so the other app can
  * re-push the same workouts safely; manual adds carry no external_id and are
  * plain inserts. Ingest contract: see "Fitness ingest" in README.md.
  */

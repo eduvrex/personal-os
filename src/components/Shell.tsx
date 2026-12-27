@@ -28,7 +28,6 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="ml-auto text-ember">✳</span>
           <span>Printed nowhere · Read daily</span>
         </div>
-        {/* The wordmark drifts by, enormous and hollow — a slow tide, not a ticker. */}
         <div className="marquee -mb-24 mt-6">
           <div className="marquee-track" style={{ animationDuration: "80s" }}>
             <span className="ghost-title pr-[6vw] text-[16vw] leading-none">

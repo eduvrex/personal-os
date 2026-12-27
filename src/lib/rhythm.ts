@@ -6,8 +6,8 @@ import { oneOf, optStr, optTime, reqStr, strArray } from "@/lib/validate";
 import type { RhythmBlockDTO } from "@/lib/types";
 
 /**
- * Daily Rhythm — a humane, fully editable routine. Sustainable, not militant:
- * the user sets their own times and blocks; these are only starting defaults.
+ * Daily Rhythm: an editable routine. The user sets their own times and blocks;
+ * these are only starting defaults.
  *
  * This is a NEUTRAL routine surface: blocks are plain labels the user set.
  * The rhythm feeds Home's "Today" card and the morning briefing.
@@ -193,24 +193,24 @@ export async function deleteBlock(id: string): Promise<void> {
 export const DEFAULT_RHYTHM: Array<Omit<BlockInput, "days"> & { days?: string[] }> = [
   // Blocks with no `days` apply every day. Demo values — edit them to fit your week.
 
-  // ── Every day ──
+  // Every day
   { at_time: "07:30", label: "Wake · breakfast", detail: "Ease in — no rush.", kind: "anchor" },
   { at_time: "07:45", label: "10-min meditation", detail: null, kind: "practice" },
   { at_time: "07:55", label: "2-min day plan", detail: "Pick today's top 3.", kind: "anchor" },
 
-  // ── Morning focus window — one protected block every weekday ──
+  // Morning focus window — one protected block every weekday
   { at_time: "09:00", label: "Deep work", detail: "90 min while the day is quiet.", kind: "focus", days: ["mon", "wed", "fri"] },
   { at_time: "10:00", label: "Deep work", detail: "A shorter block, 45 min.", kind: "focus", days: ["tue", "thu"] },
 
-  // ── Meals ──
+  // Meals
   { at_time: "12:30", label: "Lunch + short walk", detail: "A real break — take it.", kind: "meal", days: ["mon", "tue", "wed", "thu", "fri"] },
 
-  // ── Afternoon ──
+  // Afternoon
   { at_time: "14:00", label: "Coursework block", detail: "Whatever is due soonest.", kind: "focus", days: ["mon", "wed"] },
   { at_time: "14:00", label: "Protected Akrov block", detail: "Two clear hours for the venture.", kind: "akrov", days: ["tue", "thu"] },
   { at_time: "16:00", label: "Second focus block", detail: "Coursework or Akrov, whatever the week needs.", kind: "focus", days: ["fri"] },
 
-  // ── Evening ──
+  // Evening
   { at_time: "19:00", label: "Dinner", detail: null, kind: "meal" },
   { at_time: "21:00", label: "Wind-down · screens off", detail: null, kind: "wind-down" },
   { at_time: "21:30", label: "Reading — 20–30 min", detail: null, kind: "practice" },

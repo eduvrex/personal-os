@@ -13,9 +13,7 @@ const GCAL_COLOR = "#8c9a82";
 const FALLBACK_COLOR = "#a79e8c";
 const pad = (n: number) => String(n).padStart(2, "0");
 
-// ---------------------------------------------------------------------------
 // Categories
-// ---------------------------------------------------------------------------
 
 export async function listCategories(): Promise<CalendarCategoryDTO[]> {
   const { data, error } = await db()
@@ -60,9 +58,7 @@ async function colorMap(): Promise<Map<string, string>> {
   return new Map(cats.map((c) => [c.name, c.color]));
 }
 
-// ---------------------------------------------------------------------------
 // Manual event CRUD
-// ---------------------------------------------------------------------------
 
 function manualToDTO(r: Record<string, unknown>, colors: Map<string, string>): CalendarEventDTO {
   const allDay = Boolean(r.all_day);
@@ -150,9 +146,7 @@ export async function deleteEvent(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-// ---------------------------------------------------------------------------
 // Derived events (read-only, mapped to categories)
-// ---------------------------------------------------------------------------
 
 function dayEvent(
   id: string,
@@ -257,9 +251,7 @@ async function derivedEvents(
   return out;
 }
 
-// ---------------------------------------------------------------------------
 // Google Calendar overlay (raw feed cached 5 min; expanded per range)
-// ---------------------------------------------------------------------------
 
 let rawFeedCache: { at: number; text: string } | null = null;
 const FEED_TTL_MS = 5 * 60 * 1000;
@@ -383,9 +375,7 @@ async function feedEvents(startMs: number, endMs: number): Promise<CalendarEvent
   );
 }
 
-// ---------------------------------------------------------------------------
 // Merge
-// ---------------------------------------------------------------------------
 
 export async function buildCalendar(
   from?: string,

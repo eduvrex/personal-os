@@ -10,7 +10,7 @@ import { fullKnowledgeContext } from "@/lib/knowledgeBase";
 import { localDateKey } from "@/lib/localDate";
 
 /**
- * W5 — Money Q&A grounded in real data. Facts and 2–3 options with
+ * Money Q&A grounded in real data. Facts and 2–3 options with
  * trade-offs; NEVER a single directive. Heavy (Sonnet-class) model — this is
  * an explicit, occasional, paid action in the UI.
  */

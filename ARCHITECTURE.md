@@ -1,7 +1,6 @@
 # Architecture map
 
-Read this before exploring — it replaces most codebase discovery. One-line-per-thing map of a
-single-user "Personal OS" dashboard. Stack: **Next.js 15 App Router + React 19 + Tailwind 4
+A map of the code, one line per thing, for a single-user dashboard. Stack: **Next.js 15 App Router + React 19 + Tailwind 4
 (CSS-first config in `globals.css`) + Supabase (Postgres) + Plaid + Anthropic/OpenAI**, deployed on
 Vercel. TypeScript everywhere; path alias `@/*` → `src/*`.
 
@@ -198,5 +197,4 @@ repo). Tests: `tests/unit` (vitest, `npm run test:unit`), `tests/e2e` (Playwrigh
 `npm run test:e2e`; skips itself when `.env.local` or `DASHBOARD_PASSWORD` is missing — see
 `tests/e2e/env.ts`). Build/lint: `npm run build`, `npm run lint`.
 
-Keep this file updated when adding a tab, lib module, or integration — it's the cheap map that
-saves every future session a full-repo crawl.
+Update this file when adding a tab, lib module or integration.

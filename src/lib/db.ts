@@ -23,9 +23,7 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
-// ---------------------------------------------------------------------------
 // Row types — one per table, matching the live schema exactly.
-// ---------------------------------------------------------------------------
 
 export interface EntityRow {
   id: string;
@@ -220,9 +218,7 @@ export interface KnowledgeBaseRow {
 type Insertable<Row, Required extends keyof Row> = Pick<Row, Required> &
   Partial<Omit<Row, Required>>;
 
-// ---------------------------------------------------------------------------
 // Database shape for the typed Supabase client.
-// ---------------------------------------------------------------------------
 
 export interface Database {
   public: {
@@ -328,9 +324,7 @@ export interface Database {
 /** Table names available on the typed client. */
 export type TableName = keyof Database["public"]["Tables"];
 
-// ---------------------------------------------------------------------------
 // Client accessor + helpers.
-// ---------------------------------------------------------------------------
 
 let cached: SupabaseClient | null = null;
 

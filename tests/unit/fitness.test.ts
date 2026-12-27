@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-/** H4: the workout ingest contract's body parsing (pure). */
+/** The workout ingest contract's body parsing (pure). */
 
 vi.mock("@/lib/db", () => ({ db: () => ({}), USER_ID: "eduardo" }));
 

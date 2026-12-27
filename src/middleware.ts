@@ -125,7 +125,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Workout ingest from the external lifting app (H4).
+  // Workout ingest from the external lifting app.
   if (await isFitnessIngest(request)) {
     return NextResponse.next();
   }

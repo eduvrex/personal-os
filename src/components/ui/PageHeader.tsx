@@ -47,12 +47,8 @@ export function RisingWords({ text, startDelayMs = 0 }: { text: string; startDel
 }
 
 /**
- * Editorial page opener — the magazine spread each tab starts on:
- * a mono folio line (section № + group), an oversized high-contrast serif
- * headline over its own ghost-type watermark and a soft ember wash, closed
- * by a hairline rule with an ember asterisk. The headline rises word by
- * word; the watermark drifts on scroll at a slower rate than the page
- * (the parallax depth cue). Purely visual; no behavior.
+ * Page opener for each tab: section line, serif headline and a background
+ * watermark that scrolls more slowly than the page. Visual only.
  */
 export function PageHeader({
   kicker,

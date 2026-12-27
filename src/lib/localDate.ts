@@ -85,7 +85,7 @@ export function prevDayKey(key: string): string {
 }
 
 /**
- * A GENTLE consecutive-day streak — self-compassion, not a scoreboard. Counts
+ * Consecutive-day streak. Counts
  * back from today (or yesterday, if today isn't logged yet) while each prior day
  * is present. `days` is the set of YYYY-MM-DD keys with activity. Pure.
  */

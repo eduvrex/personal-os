@@ -33,9 +33,7 @@ function toDTO(r: KnowledgeBaseRow): KnowledgeItemDTO {
   };
 }
 
-// ---------------------------------------------------------------------------
 // Pure helpers (exported for the guardrail test).
-// ---------------------------------------------------------------------------
 
 /** Only the public-tier items — the ONLY thing the public nudge engine may see. */
 export function publicItems<T extends { tier: string }>(items: T[]): T[] {
@@ -66,9 +64,7 @@ export const KNOWLEDGE_RULES = [
   "- On money and health, give facts + options, never directives; give no medical or dosing advice; defer to professionals.",
 ].join("\n");
 
-// ---------------------------------------------------------------------------
 // Reads.
-// ---------------------------------------------------------------------------
 
 /** All items (both tiers), for the Me-tab editor. Resilient before migration. */
 export async function listKnowledge(): Promise<KnowledgeItemDTO[]> {
@@ -116,9 +112,7 @@ export async function fullKnowledgeContext(): Promise<string> {
   return parts.join("\n\n");
 }
 
-// ---------------------------------------------------------------------------
 // Writes (the Me-tab editor).
-// ---------------------------------------------------------------------------
 
 export interface KnowledgeInput {
   section: string;

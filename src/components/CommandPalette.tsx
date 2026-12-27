@@ -72,7 +72,6 @@ export function CommandPalette() {
         setOpen(false);
         return;
       }
-      // Capture action.
       const text = query.trim();
       if (!text || busy) return;
       setBusy(true);

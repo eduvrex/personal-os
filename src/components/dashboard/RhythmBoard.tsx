@@ -22,11 +22,7 @@ const labelCls = "text-[10px] uppercase tracking-wider text-ink-3";
 const chipBtn =
   "rounded-[2px] border border-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-ink-3 transition-colors hover:border-ember/40 hover:text-ember";
 
-/**
- * The Rhythm surface:
- * a humane, editable daily routine plus the meditation and reading trackers.
- * Sustainable, not militant — every time and block is his to change.
- */
+/** Editable daily routine plus the meditation and reading trackers. */
 export function RhythmBoard() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -42,9 +38,7 @@ export function RhythmBoard() {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Rhythm editor.
-// ---------------------------------------------------------------------------
 
 const KIND_LABEL: Record<string, string> = {
   anchor: "anchor",
@@ -245,9 +239,7 @@ function BlockForm({ onSaved }: { onSaved: () => void }) {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Meditation — timer + session log + gentle streak.
-// ---------------------------------------------------------------------------
 
 function fmtClock(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -374,9 +366,7 @@ function MeditationPanel() {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Reading list — want / reading / finished, progress per book.
-// ---------------------------------------------------------------------------
 
 const NEXT_STATUS: Record<ReadingStatus, ReadingStatus> = {
   want: "reading",

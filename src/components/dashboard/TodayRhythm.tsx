@@ -9,8 +9,7 @@ import type { RhythmBlockDTO } from "@/lib/types";
 
 /**
  * Home "Today" card: the day's
- * rhythm at a glance — where you are now and what's next. A humane routine, not
- * a checklist to fail. Neutral labels only; no health or care context here.
+ * rhythm at a glance — where you are now and what's next. Neutral labels only; no health or care context here.
  */
 export function TodayRhythm() {
   const { data, loading } = useResource<RhythmBlockDTO[]>("/api/rhythm/today");

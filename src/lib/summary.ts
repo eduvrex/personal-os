@@ -9,9 +9,8 @@ import { queryTasks } from "@/lib/tasks";
 /**
  * Compose a short end-of-day summary from the day's real activity.
  *
- * For now this is a deterministic template. The signature returns a plain
- * string so a later night can swap the body for a Claude call without touching
- * the API route.
+ * A deterministic template for now. It returns a plain string, so a Claude call
+ * can replace the body without touching the API route.
  */
 export async function summarizeDay(): Promise<string> {
   const today = localDateKey();

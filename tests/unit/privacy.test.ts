@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * search), and (3) the nudge engine's inputs.
  */
 
-// --- Chainable Supabase query recorder -------------------------------------
+// Chainable Supabase query recorder
 
 interface Call {
   method: string;

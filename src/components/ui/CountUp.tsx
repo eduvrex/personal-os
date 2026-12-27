@@ -19,7 +19,7 @@ function ease(t: number): number {
 
 /**
  * A number that rolls up from its previous value (0 on first sight) when it
- * scrolls into view — the labeled-data-point moment. Under reduced motion it
+ * scrolls into view. Under reduced motion it
  * renders the final value immediately.
  */
 export function CountUp({

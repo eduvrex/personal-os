@@ -25,9 +25,7 @@ const SCHOOL_CATEGORIES = [EXAM_CATEGORY, WORK_CATEGORY, KEY_CATEGORY];
 const DAY_MS = 86_400_000;
 const WEEKS_COLLAPSED = 4;
 
-// ---------------------------------------------------------------------------
 // Date helpers (all in the browser's local zone, which is the operator's zone)
-// ---------------------------------------------------------------------------
 
 function dayKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
@@ -76,9 +74,7 @@ function stripCode(title: string): string {
   return title.replace(/^[A-Z]{3,4}\s?\d{3,4}\s*—\s*/, "");
 }
 
-// ---------------------------------------------------------------------------
 // Board
-// ---------------------------------------------------------------------------
 
 /**
  * School HQ: what is coming and when, first — a dated runway of graded work
@@ -124,9 +120,7 @@ export function SchoolBoard() {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Runway — the headline. Dated graded work, week by week.
-// ---------------------------------------------------------------------------
 
 interface WeekBucket {
   start: Date;
@@ -300,9 +294,7 @@ function RunwayRow({ ev, today }: { ev: CalendarEventDTO; today: Date }) {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Courses — reference cards
-// ---------------------------------------------------------------------------
 
 function CoursesSection({ courses }: { courses: CourseDTO[] }) {
   const scheduled = courses.filter((c) => c.info?.term);
@@ -427,9 +419,7 @@ function CourseCard({ course }: { course: CourseDTO }) {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Open tasks — one column, full titles, nearest deadline first
-// ---------------------------------------------------------------------------
 
 const URGENCY_ORDER: Record<string, number> = { today: 0, week: 1, inbox: 2, later: 3 };
 
@@ -482,9 +472,7 @@ function OpenTasks({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Add
-// ---------------------------------------------------------------------------
 
 interface AddAssignmentProps {
   courses: CourseDTO[];

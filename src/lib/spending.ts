@@ -9,7 +9,7 @@ import type {
 } from "@/lib/types";
 
 /**
- * W3 — Spending: transaction list with effective categories (Plaid category
+ * Spending: transaction list with effective categories (Plaid category
  * unless the operator re-categorized that merchant), monthly summaries with a
  * last-month trend, budget-vs-actual, and deterministic insights. No LLM here.
  */

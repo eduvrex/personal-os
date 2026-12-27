@@ -417,9 +417,7 @@ export interface CanvasCourseDTO {
   assignments: CanvasAssignmentDTO[];
 }
 
-// ---------------------------------------------------------------------------
 // Fitness — workouts mirrored from the external lifting app.
-// ---------------------------------------------------------------------------
 
 export interface WorkoutDTO {
   id: string;
@@ -432,11 +430,9 @@ export interface WorkoutDTO {
   external_id: string | null;
 }
 
-// ---------------------------------------------------------------------------
 // Assistant knowledge base (edited on the Me tab). `tier` gates
 // privacy: 'private' items are advisor-only — never Home, résumé, public nudges,
 // or exports. The Me-tab editor manages these.
-// ---------------------------------------------------------------------------
 
 export type KnowledgeTier = "public" | "private";
 
@@ -448,10 +444,8 @@ export interface KnowledgeItemDTO {
   sort: number;
 }
 
-// ---------------------------------------------------------------------------
-// Daily Rhythm, Meditation, Reading (Parts 2 & 4). Neutral routine + practice
+// Daily Rhythm, Meditation, Reading. Neutral routine + practice
 // logs — no health context, no advice.
-// ---------------------------------------------------------------------------
 
 /** One editable block of the daily routine. `days` [] = every day. */
 export interface RhythmBlockDTO {

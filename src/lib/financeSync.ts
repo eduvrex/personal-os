@@ -37,7 +37,6 @@ function errText(e: unknown): string {
   return plaidErrorCode(e) ?? (e instanceof Error ? e.message : "unexpected error");
 }
 
-// ---------------------------------------------------------------------------
 // Transactions cursor storage.
 //
 // /transactions/sync needs one cursor per item. The schema has no column for
@@ -45,7 +44,6 @@ function errText(e: unknown): string {
 // (kind 'plaid_cursor', name = plaid_items.id, metadata = { cursor }) — no
 // migration required, and invisible to every entities consumer (they all
 // filter by their own kinds).
-// ---------------------------------------------------------------------------
 
 const CURSOR_KIND = "plaid_cursor";
 
@@ -82,7 +80,6 @@ async function setCursor(itemId: string, cursor: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-// ---------------------------------------------------------------------------
 
 function txnRow(t: Transaction, now: string) {
   return {
@@ -247,7 +244,7 @@ export async function runSync(): Promise<SyncResult> {
           .eq("id", item.id);
       }
 
-      // --- Balances -> finance_accounts (+ a card row for every credit acct) ---
+      // Balances -> finance_accounts (+ a card row for every credit acct)
       const bal = await client.accountsBalanceGet({ access_token: token });
       const accountIds: string[] = [];
       for (const a of bal.data.accounts) {
@@ -306,7 +303,7 @@ export async function runSync(): Promise<SyncResult> {
         }
       }
 
-      // --- Liabilities -> credit_cards ---
+      // Liabilities -> credit_cards
       try {
         const liab = await client.liabilitiesGet({ access_token: token });
         const acctById = new Map(liab.data.accounts.map((a) => [a.account_id, a]));
@@ -361,7 +358,7 @@ export async function runSync(): Promise<SyncResult> {
         /* liabilities product may be unavailable for this item */
       }
 
-      // --- Transactions (cursor sync) ---
+      // Transactions (cursor sync)
       try {
         const t = await syncTransactions(token, item.id as string, accountIds, now);
         transactions += t.upserted;
